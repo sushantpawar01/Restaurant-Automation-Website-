@@ -7,7 +7,7 @@ import { toast } from 'react-toastify'
 
 const LoginPopup = ({ setShowLogin }) => {
 
-    const { setToken, url,loadCartData } = useContext(StoreContext)
+    const { signIn, url } = useContext(StoreContext)
     const [currState, setCurrState] = useState("Sign Up");
 
     const [data, setData] = useState({
@@ -32,16 +32,16 @@ const LoginPopup = ({ setShowLogin }) => {
         else {
             new_url += "/api/user/register"
         }
+        try {
         const response = await axios.post(new_url, data);
         if (response.data.success) {
-            setToken(response.data.token)
-            localStorage.setItem("token", response.data.token)
-            loadCartData({token:response.data.token})
+            await signIn(response.data.token)
             setShowLogin(false)
         }
         else {
             toast.error(response.data.message)
         }
+        } catch { toast.error("Sign-in failed. Please try again.") }
     }
 
     return (
@@ -52,8 +52,8 @@ const LoginPopup = ({ setShowLogin }) => {
                 </div>
                 <div className="login-popup-inputs">
                     {currState === "Sign Up" ? <input name='name' onChange={onChangeHandler} value={data.name} type="text" placeholder='Your name' required /> : <></>}
-                    <input name='email' onChange={onChangeHandler} value={data.email} type="email" placeholder='Your email' />
-                    <input name='password' onChange={onChangeHandler} value={data.password} type="password" placeholder='Password' required />
+                    <input name='email' onChange={onChangeHandler} value={data.email} required type="email" placeholder='Your email' />
+                    <input name='password' onChange={onChangeHandler} value={data.password} type="password" minLength={8} placeholder="Password (8+ characters)" required />
                 </div>
                 <button>{currState === "Login" ? "Login" : "Create account"}</button>
                 <div className="login-popup-condition">

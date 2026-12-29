@@ -29,3 +29,7 @@ hr{
 .cursor{
   cursor: pointer;
 }
+.owner-login {display:grid; gap:16px; width:min(400px,92%); margin:12vh auto; padding:32px; background:white; border:1px solid #eee; border-radius:16px; box-shadow:0 12px 50px #3322110d}
+.owner-login input,.owner-login button,.navbar button {border:1px solid #ccc; border-radius:8px; padding:12px; font-size:16px}
+.owner-login button,.navbar button {background:#bc391f;color:white;cursor:pointer;border:none}
+.owner-login a {text-align:center;color:#555}

@@ -20,6 +20,7 @@ const List = () => {
   }
 
   const removeFood = async (foodId) => {
+    if (!window.confirm("Remove this dish from the menu?")) return;
     const response = await axios.post(`${url}/api/food/remove`,{
       id:foodId
     })
@@ -53,7 +54,7 @@ const List = () => {
                 <img src={`${url}/images/`+item.image} alt="" />
                 <p>{item.name}</p>
                 <p>{item.category}</p>
-                <p>${item.price}</p>
+                <p>₹{item.price}</p>
                 <p className='cursor' onClick={()=>removeFood(item._id)}>x</p>
               </div>
             )
