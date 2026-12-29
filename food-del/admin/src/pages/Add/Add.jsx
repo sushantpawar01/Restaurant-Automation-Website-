@@ -17,13 +17,14 @@ const Add = () => {
 
     const onSubmitHandler = async (event) => {
         event.preventDefault();
-        const formData = new FormData();
-        formData.append("name", data.name);
-        formData.append("description", data.description);
-        formData.append("price", Number(data.price));
-        formData.append("category", data.category);
-        formData.append("image", image);
-        const response = await axios.post(`${url}/api/food/add`, formData);
+        if (!image || image.size>2097152) return toast.error('Choose a PNG or JPEG under 2 MB.')
+        const reader = new FileReader()
+        const photo = await new Promise(resolve=>{
+            reader.onload=()=>resolve(reader.result.split(',')[1])
+            reader.onerror=()=>resolve('')
+            reader.readAsDataURL(image)
+        })
+        const response = await axios.post(url+'/api/food/add',{...data,price:Number(data.price),photo});
         if (response.data.success) {
             toast.success(response.data.message)
             setData({
@@ -33,6 +34,7 @@ const Add = () => {
                 category: "Salad"
             })
             setImage(false);
+            document.getElementById("image").value=""
         }
         else{
             toast.error(response.data.message)
@@ -53,7 +55,7 @@ const Add = () => {
                     <label htmlFor="image">
                         <img src={!image ? assets.upload_area : URL.createObjectURL(image)} alt="" />
                     </label>
-                    <input onChange={(e) => { setImage(e.target.files[0]) }} type="file" id="image" hidden required />
+                    <input onChange={(e) => { setImage(e.target.files[0]) }} type="file" accept="image/png,image/jpeg" id="image" hidden required />
                 </div>
                 <div className='add-product-name flex-col'>
                     <p>Product name</p>
@@ -66,7 +68,7 @@ const Add = () => {
                 <div className='add-category-price'>
                     <div className='add-category flex-col'>
                         <p>Product category</p>
-                        <select name='category' onChange={onChangeHandler} >
+                        <select value={data.category} name='category' onChange={onChangeHandler} >
                             <option value="Salad">Salad</option>
                             <option value="Rolls">Rolls</option>
                             <option value="Deserts">Deserts</option>
@@ -79,7 +81,7 @@ const Add = () => {
                     </div>
                     <div className='add-price flex-col'>
                         <p>Product Price</p>
-                        <input type="Number" name='price' onChange={onChangeHandler} value={data.price} placeholder='$25' />
+                        <input type="number" min="1" max="100000" required name='price' onChange={onChangeHandler} value={data.price} placeholder='₹25' />
                     </div>
                 </div>
                 <button type='submit' className='add-btn' >ADD</button>

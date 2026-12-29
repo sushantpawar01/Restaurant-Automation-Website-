@@ -11,8 +11,7 @@ const Order = () => {
   const fetchAllOrders = async () => {
     const response = await axios.get(`${url}/api/order/list`)
     if (response.data.success) {
-      setOrders(response.data.data.reverse());
-      console.log(response.data.data);
+      setOrders(response.data.data);
     }
     else {
       toast.error("Error")
@@ -20,7 +19,6 @@ const Order = () => {
   }
 
   const statusHandler = async (event,orderId) => {
-    console.log(event,orderId);
     const response = await axios.post(`${url}/api/order/status`,{
       orderId,
       status:event.target.value
@@ -38,7 +36,9 @@ const Order = () => {
 
   return (
     <div className='order add'>
-      <h3>Order Page</h3>
+      <h3>Cash on Delivery orders</h3>
+      <button onClick={fetchAllOrders}>Refresh orders</button>
+      {!orders.length && <p>No orders yet.</p>}
       <div className="order-list">
         {orders.map((order, index) => (
           <div key={index} className='order-item'>
@@ -62,7 +62,7 @@ const Order = () => {
               <p className='order-item-phone'>{order.address.phone}</p>
             </div>
             <p>Items : {order.items.length}</p>
-            <p>${order.amount}</p>
+            <p>₹{order.amount}</p>
             <select onChange={(e)=>statusHandler(e,order._id)} value={order.status} name="" id="">
               <option value="Food Processing">Food Processing</option>
               <option value="Out for delivery">Out for delivery</option>

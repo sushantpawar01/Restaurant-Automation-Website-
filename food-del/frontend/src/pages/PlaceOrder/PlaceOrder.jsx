@@ -1,12 +1,33 @@
 import React, { useContext, useEffect, useState } from 'react'
 import './PlaceOrder.css'
 import { StoreContext } from '../../Context/StoreContext'
-import { assets } from '../../assets/assets';
+
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import axios from 'axios';
 
 const PlaceOrder = () => {
+    const {preview,food_list,cartItems,getTotalCartAmount,clearCart} = useContext(StoreContext)
+    const [receipt,setReceipt] = useState(null)
+    const navigate = useNavigate()
+    if (!preview) return <Checkout/>
+    return <section className="place-order">
+        <div className="place-order-left">
+            <h1>{receipt ? 'Demo checkout complete' : 'Demo checkout'}</h1>
+            <p>No payment or delivery will be made.</p>
+            {receipt ? <p>Demo total ₹{receipt}</p> : <p>Sample address: 12 Example Lane, New Delhi</p>}
+            <button className="place-order-submit" onClick={()=>navigate('/')}>Back to menu</button>
+        </div>
+        {!receipt && getTotalCartAmount()>0 && <div className="place-order-right">
+            <h2>Order summary</h2>
+            {food_list.filter(i=>cartItems[i._id]).map(i=><p key={i._id}>{i.name} x {cartItems[i._id]} - ₹{i.price*cartItems[i._id]}</p>)}
+            <p>Delivery fee ₹5</p><b>Total ₹{getTotalCartAmount()+5}</b><br/>
+            <button className="place-order-submit" onClick={()=>{setReceipt(getTotalCartAmount()+5);clearCart()}}>Confirm demo order</button>
+        </div>}
+    </section>
+}
+
+const Checkout = () => {
 
     const [data, setData] = useState({
         firstName: "",
@@ -20,8 +41,10 @@ const PlaceOrder = () => {
         phone: ""
     })
 
-    const { getTotalCartAmount, token, food_list, cartItems, url, setCartItems } = useContext(StoreContext);
+    const { getTotalCartAmount, token, food_list, cartItems, url, waitForCart, clearCart, logout } = useContext(StoreContext);
 
+    const [sending,setSending] = useState(false)
+    const [requestId] = useState(()=>crypto.randomUUID())
     const navigate = useNavigate();
 
     const onChangeHandler = (event) => {
@@ -32,27 +55,24 @@ const PlaceOrder = () => {
 
     const placeOrder = async (e) => {
         e.preventDefault()
-        let orderItems = [];
-        food_list.map(((item) => {
-            if (cartItems[item._id] > 0) {
-                let itemInfo = item;
-                itemInfo["quantity"] = cartItems[item._id];
-                orderItems.push(itemInfo)
-            }
-        }))
-        let orderData = {
-            address: data,
-            items: orderItems,
-            amount: getTotalCartAmount() + 5,
-        }
-        let response = await axios.post(url + "/api/order/place", orderData, { headers: { token } });
-        if (response.data.success) {
-            const { session_url } = response.data;
-            window.location.replace(session_url);
-        }
-        else {
-            toast.error("Something Went Wrong")
-        }
+        if (sending) return
+        setSending(true)
+        try {
+            await waitForCart()
+            const items = food_list.filter(i=>cartItems[i._id]).map(({_id})=>({_id,quantity:cartItems[_id]}))
+            const response = await axios.post(url+'/api/order/place',{
+                requestId, items, address:data, amount:getTotalCartAmount()+5
+            },{headers:{token}})
+            if (!response.data.success) return toast.error(response.data.message)
+            clearCart()
+            toast.success('Order placed. Pay on delivery.')
+            navigate('/myorders',{replace:true})
+        } catch(err) {
+            if (err.response?.status===401) {
+                logout()
+                toast.error('Sign in again to continue.')
+            } else toast.error('Check My Orders before retrying if your connection was interrupted.')
+        } finally { setSending(false) }
     }
 
     useEffect(() => {
@@ -89,14 +109,14 @@ const PlaceOrder = () => {
                 <div className="cart-total">
                     <h2>Cart Totals</h2>
                     <div>
-                        <div className="cart-total-details"><p>Subtotal</p><p>${getTotalCartAmount()}</p></div>
+                        <div className="cart-total-details"><p>Subtotal</p><p>₹{getTotalCartAmount()}</p></div>
                         <hr />
-                        <div className="cart-total-details"><p>Delivery Fee</p><p>${getTotalCartAmount() === 0 ? 0 : 5}</p></div>
+                        <div className="cart-total-details"><p>Delivery Fee</p><p>₹{getTotalCartAmount() === 0 ? 0 : 5}</p></div>
                         <hr />
-                        <div className="cart-total-details"><b>Total</b><b>${getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + 5}</b></div>
+                        <div className="cart-total-details"><b>Total</b><b>₹{getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + 5}</b></div>
                     </div>
                 </div>
-                <button className='place-order-submit' type='submit'>Proceed To Payment</button>
+                <button className='place-order-submit' type='submit' disabled={sending}>{sending ? 'Placing order...' : 'Place Order - Cash on Delivery'}</button>
             </div>
         </form>
     )

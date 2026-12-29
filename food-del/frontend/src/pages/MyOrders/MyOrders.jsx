@@ -10,11 +10,12 @@ const MyOrders = () => {
   const {url,token} = useContext(StoreContext);
 
   const fetchOrders = async () => {
-    const response = await axios.post(url+"/api/order/userorders",{},{headers:{token}});
-    setData(response.data.data)
+    try { const response = await axios.post(url+"/api/order/userorders",{},{headers:{token}});
+    setData(response.data.data || []) } catch { setData([]) }
   }
 
   useEffect(()=>{
+    if (!token) setData([])
     if (token) {
       fetchOrders();
     }
@@ -37,10 +38,10 @@ const MyOrders = () => {
                   }
                   
                 })}</p>
-                <p>${order.amount}.00</p>
+                <p>₹{order.amount} - COD</p>
                 <p>Items: {order.items.length}</p>
                 <p><span>&#x25cf;</span> <b>{order.status}</b></p>
-                <button>Track Order</button>
+                <button onClick={fetchOrders}>Refresh status</button>
             </div>
           )
         })}

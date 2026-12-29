@@ -9,10 +9,11 @@ import PlaceOrder from './pages/PlaceOrder/PlaceOrder'
 import MyOrders from './pages/MyOrders/MyOrders'
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import Verify from './pages/Verify/Verify'
+import {StoreContext} from './Context/StoreContext'
 
 const App = () => {
 
+  const {loading,error}=React.useContext(StoreContext)
   const [showLogin,setShowLogin] = useState(false);
 
   return (
@@ -21,13 +22,12 @@ const App = () => {
     {showLogin?<LoginPopup setShowLogin={setShowLogin}/>:<></>}
       <div className='app'>
         <Navbar setShowLogin={setShowLogin}/>
-        <Routes>
+        {loading ? <p style={{margin:"60px 0"}}>Loading the live menu... This can take a minute.</p> : error ? <button onClick={()=>location.reload()}>Could not load the menu. Try again</button> : <Routes>
           <Route path='/' element={<Home />}/>
-          <Route path='/cart' element={<Cart />}/>
+          <Route path='/cart' element={<Cart signIn={()=>setShowLogin(true)} />}/>
           <Route path='/order' element={<PlaceOrder />}/>
           <Route path='/myorders' element={<MyOrders />}/>
-          <Route path='/verify' element={<Verify />}/>
-        </Routes>
+        </Routes>}
       </div>
       <Footer />
     </>
