@@ -1,6 +1,7 @@
 # 🍔 Food Delivery - Full-Stack Restaurant Automation Web Application
 
 A full-stack, responsive food delivery and restaurant automation application built using **Node.js, Express, MongoDB, React, and Vite**, featuring **Stripe Payment Gateway** integration and an **Admin Control Panel**.
+Customer Panel : https://tomato-food-sushantakki.vercel.app/
 
 ---
 
